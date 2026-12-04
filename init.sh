@@ -13,8 +13,13 @@ fi
 
 DOTFILE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
+# herdr keeps sockets, logs and sessions in its config dir: make it a real
+# directory so stow links the files inside instead of symlinking the folder
+# (which would put that runtime state in the repo).
+mkdir -p "$XDG_CONFIG_HOME/herdr"
+
 # Core components — always stowed
-for component in git gtk kde tmux code claude opencode nvim gh bottom conky fish misc rustup zsh hypr waybar rofi dunst kitty; do
+for component in git gtk kde tmux code claude opencode nvim gh bottom conky fish misc rustup zsh herdr hypr waybar rofi dunst kitty; do
   if [ -d "$DOTFILE_DIR/$component" ]; then
     echo "Stowing $component..."
     stow -d "$DOTFILE_DIR" -t "$HOME" --adopt "$component"
