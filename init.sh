@@ -6,7 +6,7 @@ set -e
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
 
-if ! command -v stow &> /dev/null; then
+if ! command -v stow >/dev/null 2>&1; then
   echo 'GNU Stow is not installed on this machine.'
   exit 1
 fi
@@ -21,9 +21,23 @@ for component in git gtk kde tmux code claude opencode nvim gh bottom conky fish
   fi
 done
 
-# Ensure zplug is installed
-if [ ! -d "$XDG_DATA_HOME/zsh/zplug" ]; then
-  git clone https://github.com/zplug/zplug "$XDG_DATA_HOME/zsh/zplug"
+# Ensure oh-my-zsh and the third-party zsh plugins .zshrc loads are installed
+# (same lookup as .zshrc: the XDG location, else an existing ~/.oh-my-zsh)
+if [ ! -d "$XDG_DATA_HOME/oh-my-zsh" ] && [ -d "$HOME/.oh-my-zsh" ]; then
+  ZSH="$HOME/.oh-my-zsh"
+else
+  ZSH="$XDG_DATA_HOME/oh-my-zsh"
+fi
+if [ ! -d "$ZSH" ]; then
+  git clone https://github.com/ohmyzsh/ohmyzsh.git "$ZSH"
+fi
+for repo in zsh-users/zsh-autosuggestions zsh-users/zsh-syntax-highlighting zsh-users/zsh-completions; do
+  if [ ! -d "$ZSH/custom/plugins/${repo#*/}" ]; then
+    git clone "https://github.com/$repo.git" "$ZSH/custom/plugins/${repo#*/}"
+  fi
+done
+if [ ! -d "$ZSH/custom/plugins/claude-bedrock" ]; then
+  git clone https://github.com/quinnjr/zsh-claude-bedrock.git "$ZSH/custom/plugins/claude-bedrock"
 fi
 
 # Ensure tmux plugin manager is installed
