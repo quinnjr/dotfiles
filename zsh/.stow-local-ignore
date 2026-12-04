@@ -1,0 +1,3 @@
+# Not linked into $HOME: secrets are sourced in place from $DOTFILE_DIR/zsh/.secrets
+^/\.secrets$
+^/\.stow-local-ignore$

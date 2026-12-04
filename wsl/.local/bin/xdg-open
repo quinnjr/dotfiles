@@ -1,0 +1,8 @@
+#!/bin/sh
+# WSL has no desktop to open things with: send URLs and local files to
+# Windows Brave via the brave wrapper next to this script.
+if [ $# -ne 1 ]; then
+  echo "usage: xdg-open { file | URL }" >&2
+  exit 1
+fi
+exec "$(dirname "$0")/brave" "$1"

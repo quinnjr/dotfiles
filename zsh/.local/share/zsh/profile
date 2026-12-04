@@ -1,7 +1,19 @@
-if [ -f $HOME/.profile ]; then
-  source $HOME/.profile
-fi
+# Login shells only (~/.zprofile links here).
 
-# command -v pyenv >/dev/null || export PATH="$PYENV_ROOT/bin:$PATH"
-# [ -d "$XDG_DATA_HOME/pyenv" ] && eval "$(pyenv init -)"
-# [ -d "$(pyenv root)/plugins/pyenv-virtualenv" ] && eval "$(pyenv virtualenv-init -)"
+# WSL: unlock (or create on first run) the GNOME login keyring so Secret
+# Service clients like the bitbucket CLI can store credentials. Only runs
+# where a gnome-keyring control socket exists and stdin is a terminal.
+if [[ -t 0 && -S /run/user/$UID/keyring/control ]] && (( $+commands[busctl] )); then
+  export GNOME_KEYRING_CONTROL=/run/user/$UID/keyring
+  if ! busctl --user get-property org.freedesktop.secrets \
+      /org/freedesktop/secrets/collection/login \
+      org.freedesktop.Secret.Collection Locked 2>/dev/null | grep -q 'b false'; then
+    read -rs "_kr_pw?Keyring password: "; echo
+    # Hand the password to the systemd-managed daemon over its control socket
+    # (as pam_gnome_keyring does). gnome-keyring 50 rejects --start --unlock,
+    # and --unlock alone launches a second daemon that can't own
+    # org.freedesktop.secrets, leaving the real one locked.
+    print -rn -- "$_kr_pw" | ~/.local/bin/gnome-keyring-unlock
+    unset _kr_pw
+  fi
+fi

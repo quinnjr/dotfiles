@@ -1,0 +1,26 @@
+#!/bin/sh
+# tmux find-window: fuzzy-pick any pane across workspaces, preview its screen, focus it.
+. "$(dirname "$0")/fzf-theme.sh"
+herdr=${HERDR_BIN_PATH:-herdr}
+
+ws=$("$herdr" workspace list) || exit 1
+panes=$("$herdr" pane list) || exit 1
+
+choice=$(jq -rn --argjson ws "$ws" --argjson p "$panes" '
+  ($ws.result.workspaces | map({(.workspace_id): .label}) | add) as $names
+  | $p.result.panes[]
+  | [ .pane_id, .tab_id,
+      ({blocked:"!", working:"●", done:"✓", idle:"○"}[.agent_status] // "·"),
+      ($names[.workspace_id] // .workspace_id),
+      (.agent // "shell"),
+      (.terminal_title_stripped // .terminal_title // ""),
+      ((.foreground_cwd // .cwd // "") | sub("^" + env.HOME; "~")) ]
+  | @tsv' |
+  fzf --delimiter='\t' --with-nth=3.. --tabstop=2 \
+      --header='find-window  ·  enter: focus  ·  esc: cancel' \
+      --preview="$herdr pane read {1} --source visible --ansi 2>/dev/null | tail -n \$FZF_PREVIEW_LINES") || exit 0
+
+pane=$(printf '%s' "$choice" | cut -f1)
+tab=$(printf '%s' "$choice" | cut -f2)
+"$herdr" tab focus "$tab" >/dev/null
+"$herdr" agent focus "$pane" >/dev/null 2>&1 || true

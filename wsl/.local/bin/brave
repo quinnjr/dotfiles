@@ -1,0 +1,45 @@
+#!/bin/sh
+# WSL: open URLs and files in the Windows install of Brave.
+# $BROWSER points here (see zsh/.zshenv), so tools that open a browser
+# (gh, aws sso login, python -m webbrowser, ...) land in Windows Brave.
+
+brave_exe=""
+for candidate in \
+  "/mnt/c/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe" \
+  "/mnt/c/Program Files (x86)/BraveSoftware/Brave-Browser/Application/brave.exe" \
+  /mnt/c/Users/*/AppData/Local/BraveSoftware/Brave-Browser/Application/brave.exe; do
+  if [ -x "$candidate" ]; then
+    brave_exe="$candidate"
+    break
+  fi
+done
+if [ -z "$brave_exe" ]; then
+  echo "brave: Windows Brave (brave.exe) not found under /mnt/c" >&2
+  exit 1
+fi
+
+# Local paths (including file:// URLs) must be Windows paths for brave.exe;
+# anything else (http(s) URLs, flags) passes through untouched.
+for arg in "$@"; do
+  shift
+  case "$arg" in
+    file://*)
+      path="${arg#file://}"
+      if [ -e "$path" ]; then
+        arg="$(wslpath -w "$path")"
+      fi
+      ;;
+    -*) ;;
+    *)
+      if [ -e "$arg" ]; then
+        arg="$(wslpath -w "$arg")"
+      fi
+      ;;
+  esac
+  set -- "$@" "$arg"
+done
+
+# Start from a Windows directory (a \\wsl.localhost cwd confuses some Windows
+# programs) and detach, so a first launch doesn't block the caller.
+cd /mnt/c 2>/dev/null || true
+setsid "$brave_exe" "$@" >/dev/null 2>&1 &

@@ -1,0 +1,180 @@
+# herdr — riced, tmux-flavoured
+# Previous config backed up alongside this file as config.toml.bak-*
+onboarding = false
+
+# ─── Theme ────────────────────────────────────────────────────────────────
+[theme]
+name = "nord"
+auto_switch = false
+
+# Nord, but deeper: polar-night panels, frost accents, aurora status colors.
+[theme.custom]
+panel_bg      = "#242933"
+sidebar_bg    = "#1f232b"
+active_row_bg = "#2e3440"
+selection_bg  = "#3b4252"
+surface0      = "#2e3440"
+surface1      = "#3b4252"
+surface_dim   = "#1f232b"
+overlay0      = "#4c566a"
+overlay1      = "#616e88"
+text          = "#eceff4"
+subtext0      = "#d8dee9"
+accent        = "#88c0d0"
+blue          = "#81a1c1"
+teal          = "#8fbcbb"
+green         = "#a3be8c"
+yellow        = "#ebcb8b"
+peach         = "#d08770"
+red           = "#bf616a"
+mauve         = "#b48ead"
+
+# ─── UI: make it look like a tmux status line ─────────────────────────────
+[ui]
+status_indicators = "symbols"
+accent = "#88c0d0"
+
+tab_bar_position = "bottom"          # tmux-style status bar
+tab_bar_right_separator = "  "
+tab_bar_right = [
+  { type = "zoom" },
+  { type = "command", command = "~/.config/herdr/status.sh", interval_seconds = 3, timeout_seconds = 2 },
+  { type = "hostname" },
+  { type = "datetime", format = "%a %d %b  %H:%M" },
+]
+
+pane_outer_borders = false           # tmux-style internal splitters only
+pane_gaps = false                    # shared dividers, no padding
+pane_scrollbars = false
+show_agent_labels_on_pane_borders = true
+
+prompt_new_tab_name = false          # prefix+c creates immediately, like tmux
+window_title = "herdr · {workspace} · {tab}"
+
+sidebar_width = 28
+sidebar_collapsed_mode = "compact"
+
+[ui.sidebar.agents]
+rows = [["state_icon", "workspace", "tab"], ["terminal_title_stripped"]]
+
+[ui.sidebar.spaces]
+rows = [["state_icon", "workspace"], ["branch", "git_status"]]
+
+[ui.toast]
+delivery = "herdr"
+
+# ─── Keys: tmux muscle memory (prefix = C-a) ──────────────────────────────
+[keys]
+prefix = "ctrl+a"
+
+# sessions / meta
+detach             = ["prefix+d", "prefix+q"]
+help               = "prefix+?"
+reload_config      = "prefix+shift+r"
+open_notification_target = "prefix+i"
+settings           = "prefix+shift+s"
+workspace_picker   = ["prefix+s", "prefix+w"]    # choose-tree
+rename_workspace   = "prefix+$"                  # rename-session
+previous_workspace = "prefix+("                  # switch-client -p
+next_workspace     = "prefix+)"                  # switch-client -n
+new_workspace      = "prefix+shift+n"
+close_workspace    = "prefix+shift+d"
+goto               = "prefix+'"                  # select-window prompt
+new_worktree       = "prefix+shift+w"
+
+# windows → herdr tabs
+new_tab           = "prefix+c"
+rename_tab        = "prefix+,"
+close_tab         = "prefix+&"
+next_tab          = "prefix+n"
+previous_tab      = "prefix+p"
+switch_tab        = "prefix+1..9"
+move_tab_previous = "prefix+<"                   # swap-window -t -1
+move_tab_next     = "prefix+>"                   # swap-window -t +1
+
+# panes
+split_vertical    = ["prefix+%", "prefix+|"]     # side by side
+split_horizontal  = ["prefix+\"", "prefix+minus"] # stacked
+close_pane        = ["prefix+x", "super+c"]
+zoom              = "prefix+z"
+cycle_pane_next   = "prefix+o"
+cycle_pane_previous = "prefix+shift+tab"
+last_pane         = "prefix+;"
+rename_pane       = "prefix+shift+p"
+edit_scrollback   = "prefix+["                   # copy-mode
+focus_pane_left   = ["prefix+h", "prefix+left"]
+focus_pane_down   = ["prefix+j", "prefix+down"]
+focus_pane_up     = ["prefix+k", "prefix+up"]
+focus_pane_right  = ["prefix+l", "prefix+right"]
+resize_mode       = "prefix+r"
+resize_pane_left  = "prefix+ctrl+left"
+resize_pane_down  = "prefix+ctrl+down"
+resize_pane_up    = "prefix+ctrl+up"
+resize_pane_right = "prefix+ctrl+right"
+swap_pane_up      = ["prefix+{", "prefix+shift+k"] # swap-pane -U
+swap_pane_down    = ["prefix+}", "prefix+shift+j"] # swap-pane -D
+swap_pane_left    = "prefix+shift+h"
+swap_pane_right   = "prefix+shift+l"
+toggle_sidebar    = "prefix+b"
+
+# ─── Popups (display-popup style) ─────────────────────────────────────────
+[[keys.command]]
+key = "prefix+`"
+type = "popup"
+command = "exec \"${SHELL:-sh}\""
+description = "scratch shell"
+width = "80%"
+height = "80%"
+
+[[keys.command]]
+key = "prefix+t"
+type = "popup"
+command = "top"
+description = "top"
+width = "85%"
+height = "85%"
+
+[[keys.command]]
+key = "prefix+f"
+type = "popup"
+command = "~/.config/herdr/bin/herdr-find"
+description = "find-window (fzf, all panes)"
+width = "90%"
+height = "80%"
+
+[[keys.command]]
+key = "prefix+g"
+type = "popup"
+command = "~/.config/herdr/bin/herdr-gitlog"
+description = "git log browser (fzf)"
+width = "92%"
+height = "88%"
+
+[[keys.command]]
+key = "prefix+ctrl+g"
+type = "popup"
+command = "~/.config/herdr/bin/herdr-branch"
+description = "switch git branch (fzf)"
+width = "85%"
+height = "75%"
+
+[[keys.command]]
+key = "prefix+shift+g"
+type = "popup"
+command = "git -c color.status=always status | less -R"
+description = "git status"
+width = "70%"
+height = "70%"
+
+[[keys.command]]
+key = "prefix+shift+b"
+type = "popup"
+command = "gh pr status; printf '\\n[press enter]'; read _"
+description = "gh pr status"
+width = "80%"
+height = "70%"
+
+[session]
+# Leave agent resumes to the auto-resume plugin: herdr's own restore runs a
+# plain `claude --resume <id>`, dropping --dangerously-skip-permissions.
+resume_agents_on_restore = false
