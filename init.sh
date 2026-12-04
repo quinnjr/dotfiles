@@ -39,6 +39,12 @@ echo "Stowing cargo into $CARGO_HOME..."
 mkdir -p "$CARGO_HOME"
 stow -d "$DOTFILE_DIR" -t "$CARGO_HOME" --adopt cargo
 
+# WSL-only components: Windows interop (e.g. open links in Windows Brave)
+if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then
+  echo "Stowing wsl..."
+  stow -d "$DOTFILE_DIR" -t "$HOME" --adopt wsl
+fi
+
 # Ensure zplug is installed (it installs oh-my-zsh and the other zsh plugins
 # on the first interactive shell)
 if [ ! -d "$XDG_DATA_HOME/zsh/zplug" ]; then
