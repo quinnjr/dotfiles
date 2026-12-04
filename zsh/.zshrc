@@ -139,8 +139,19 @@ fi
 # ── Tool integrations ────────────────────────────────────────────────────────
 [[ -s /usr/share/doc/find-the-command/ftc.zsh ]] && . /usr/share/doc/find-the-command/ftc.zsh
 (( $+commands[direnv] )) && eval "$(direnv hook zsh)"
-(( $+commands[ng] )) && source <(ng completion script)
-(( $+commands[kubectl] )) && source <(kubectl completion zsh)
+# Generated completion scripts are cached (generating them costs ~100ms each
+# per shell) and rebuilt when the tool's binary is newer than the cache.
+_cached_completion() {
+  local name=$1; shift
+  local cache="$XDG_CACHE_HOME/zsh/completion-$name.zsh"
+  if [[ ! -s "$cache" || "${commands[$name]}" -nt "$cache" ]]; then
+    "$@" >| "$cache" 2>/dev/null || { rm -f "$cache"; return; }
+  fi
+  . "$cache"
+}
+(( $+commands[ng] )) && _cached_completion ng ng completion script
+(( $+commands[kubectl] )) && _cached_completion kubectl kubectl completion zsh
+unfunction _cached_completion
 # zoxide: frecency-based cd replacement
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh --cmd cd)"
 
