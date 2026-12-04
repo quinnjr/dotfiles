@@ -3,49 +3,68 @@
 
 typeset -U path fpath
 
-# ── oh-my-zsh ────────────────────────────────────────────────────────────────
-if [[ -d "$XDG_DATA_HOME/oh-my-zsh" ]]; then
-  export ZSH="$XDG_DATA_HOME/oh-my-zsh"
-else
-  export ZSH="$HOME/.oh-my-zsh"
-fi
-ZSH_CUSTOM="${ZSH_CUSTOM:-$ZSH/custom}"
-ZSH_COMPDUMP="$XDG_CACHE_HOME/zsh/zcompdump-${ZSH_VERSION}"
-[[ -d "${ZSH_COMPDUMP:h}" ]] || mkdir -p "${ZSH_COMPDUMP:h}"
-ZSH_THEME="gallifrey"
-zstyle ':omz:update' mode auto
+# ── Plugins: zplug, with oh-my-zsh loaded through it ─────────────────────────
+# oh-my-zsh settings, read by its libs
+ZSH_CACHE_DIR="$XDG_CACHE_HOME/zsh/oh-my-zsh"
+[[ -d "$ZSH_CACHE_DIR/completions" ]] || mkdir -p "$ZSH_CACHE_DIR/completions"
 ENABLE_CORRECTION="true"
 COMPLETION_WAITING_DOTS="true"
 
-# Own completion functions; must be on fpath before oh-my-zsh runs compinit.
-fpath+=("$XDG_DATA_HOME/zsh/functions")
+# Own completion functions; must be on fpath before compinit.
+fpath+=("$XDG_DATA_HOME/zsh/functions" "$ZSH_CACHE_DIR/completions")
 [[ -d "$BUNENV_ROOT/completions" ]] && fpath+=("$BUNENV_ROOT/completions")
-[[ -d "$ZSH_CUSTOM/plugins/zsh-completions/src" ]] && fpath+=("$ZSH_CUSTOM/plugins/zsh-completions/src")
 
-plugins=(
-  git
-  git-extras
-  git-flow-avh
-  gitignore
-  colored-man-pages
-  command-not-found
-  extract
-  claude-bedrock
-)
-# Third-party plugins (cloned into $ZSH_CUSTOM/plugins by init.sh).
-# zsh-syntax-highlighting must stay last.
-for _p in zsh-autosuggestions zsh-syntax-highlighting; do
-  [[ -d "$ZSH_CUSTOM/plugins/$_p" ]] && plugins+=("$_p")
-done
-unset _p
-# claude-bedrock is optional too: skip it where it isn't installed.
-[[ -d "$ZSH_CUSTOM/plugins/claude-bedrock" ]] || plugins=(${plugins:#claude-bedrock})
+if [[ -f "$ZPLUG_HOME/init.zsh" ]]; then
+  source "$ZPLUG_HOME/init.zsh"
+  # oh-my-zsh's own scripts (omz command, some plugins) expect $ZSH
+  export ZSH="$ZPLUG_REPOS/robbyrussell/oh-my-zsh"
 
-if [[ -f "$ZSH/oh-my-zsh.sh" ]]; then
-  source "$ZSH/oh-my-zsh.sh"
+  zplug 'zplug/zplug', hook-build:'zplug --self-manage'
+
+  # oh-my-zsh: all of its libs, the plugins below and the theme
+  zplug 'lib/*', from:oh-my-zsh
+  omz_plugins=(
+    'plugins/colored-man-pages'
+    'plugins/command-not-found'
+    'plugins/extract'
+    'plugins/git'
+    'plugins/git-extras'
+    'plugins/git-flow-avh'
+    'plugins/gitignore'
+  )
+  for plugin in $omz_plugins; do
+    zplug $plugin, from:oh-my-zsh
+  done
+  unset plugin omz_plugins
+  zplug 'themes/gallifrey', from:oh-my-zsh, as:theme
+
+  zplug 'quinnjr/zsh-claude-bedrock'
+  zplug 'b4b4r07/enhancd', use:init.sh
+  zplug 'Tarrasch/zsh-autoenv'
+  zplug 'zsh-users/zsh-completions'
+  zplug 'zsh-users/zsh-autosuggestions'
+  zplug 'zsh-users/zsh-syntax-highlighting', defer:2
+
+  if ! zplug check; then
+    zplug install
+  fi
+  zplug load
+
+  # Make enhancd fall back to builtin cd when there's no TTY
+  # (interactive filters like fzf/fzy require a terminal)
+  if (( ${+functions[__enhancd::cd]} )); then
+    functions[__enhancd::cd::orig]="${functions[__enhancd::cd]}"
+    __enhancd::cd() {
+      if [[ ! -t 1 ]]; then
+        builtin cd "$@"
+      else
+        __enhancd::cd::orig "$@"
+      fi
+    }
+  fi
 else
-  print -u2 "zshrc: oh-my-zsh not found at $ZSH (run \$DOTFILE_DIR/init.sh)"
-  autoload -Uz compinit && compinit -d "$ZSH_COMPDUMP"
+  print -u2 "zshrc: zplug not found at $ZPLUG_HOME (run \$DOTFILE_DIR/init.sh)"
+  autoload -Uz compinit && compinit -d "$XDG_CACHE_HOME/zsh/zcompdump-$ZSH_VERSION"
 fi
 
 autoload -U +X bashcompinit && bashcompinit
@@ -132,7 +151,8 @@ if (( $+commands[pyenv] )); then
   [[ -d "$PYENV_ROOT/plugins/pyenv-virtualenv" ]] && eval "$(pyenv virtualenv-init - zsh)"
 fi
 (( $+commands[bunenv] )) && eval "$(bunenv init -)"
-[[ -s "$ZSH/completions/_bun" ]] && . "$ZSH/completions/_bun"
+# bun's installer drops its completion into ~/.oh-my-zsh/completions when that exists
+[[ -s "$HOME/.oh-my-zsh/completions/_bun" ]] && . "$HOME/.oh-my-zsh/completions/_bun"
 [[ -s "$BUN_INSTALL/_bun" ]] && . "$BUN_INSTALL/_bun"
 [[ -s "$RVM_PATH/scripts/rvm" ]] && . "$RVM_PATH/scripts/rvm"
 

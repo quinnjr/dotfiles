@@ -124,6 +124,9 @@ export QT_SCREEN_SCALE_FACTORS=1
 export SAL_USE_VCLPLUGIN='gtk'
 
 export ZSH_HOME="$XDG_DATA_HOME/zsh"
+export ZPLUG_HOME="$XDG_DATA_HOME/zsh/zplug"
+export ZPLUG_CACHE_DIR="$XDG_CACHE_HOME/zplug"
+export ENHANCD_DIR="$XDG_DATA_HOME/enhancd"
 
 # Base PATH; interactive tool paths are added in .zshrc.
 typeset -U path

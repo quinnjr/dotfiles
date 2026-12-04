@@ -39,23 +39,10 @@ echo "Stowing cargo into $CARGO_HOME..."
 mkdir -p "$CARGO_HOME"
 stow -d "$DOTFILE_DIR" -t "$CARGO_HOME" --adopt cargo
 
-# Ensure oh-my-zsh and the third-party zsh plugins .zshrc loads are installed
-# (same lookup as .zshrc: the XDG location, else an existing ~/.oh-my-zsh)
-if [ ! -d "$XDG_DATA_HOME/oh-my-zsh" ] && [ -d "$HOME/.oh-my-zsh" ]; then
-  ZSH="$HOME/.oh-my-zsh"
-else
-  ZSH="$XDG_DATA_HOME/oh-my-zsh"
-fi
-if [ ! -d "$ZSH" ]; then
-  git clone https://github.com/ohmyzsh/ohmyzsh.git "$ZSH"
-fi
-for repo in zsh-users/zsh-autosuggestions zsh-users/zsh-syntax-highlighting zsh-users/zsh-completions; do
-  if [ ! -d "$ZSH/custom/plugins/${repo#*/}" ]; then
-    git clone "https://github.com/$repo.git" "$ZSH/custom/plugins/${repo#*/}"
-  fi
-done
-if [ ! -d "$ZSH/custom/plugins/claude-bedrock" ]; then
-  git clone https://github.com/quinnjr/zsh-claude-bedrock.git "$ZSH/custom/plugins/claude-bedrock"
+# Ensure zplug is installed (it installs oh-my-zsh and the other zsh plugins
+# on the first interactive shell)
+if [ ! -d "$XDG_DATA_HOME/zsh/zplug" ]; then
+  git clone https://github.com/zplug/zplug "$XDG_DATA_HOME/zsh/zplug"
 fi
 
 # Ensure tmux plugin manager is installed
