@@ -21,6 +21,19 @@ for component in git gtk kde tmux code claude opencode nvim gh bottom conky fish
   fi
 done
 
+# Cargo config goes into $CARGO_HOME, wherever cargo lives on this host
+# (same choice as .zshenv: the XDG location if present, else ~/.cargo).
+if [ -z "${CARGO_HOME:-}" ]; then
+  if [ -d "$XDG_DATA_HOME/cargo" ] || [ ! -d "$HOME/.cargo" ]; then
+    CARGO_HOME="$XDG_DATA_HOME/cargo"
+  else
+    CARGO_HOME="$HOME/.cargo"
+  fi
+fi
+echo "Stowing cargo into $CARGO_HOME..."
+mkdir -p "$CARGO_HOME"
+stow -d "$DOTFILE_DIR" -t "$CARGO_HOME" --adopt cargo
+
 # Ensure oh-my-zsh and the third-party zsh plugins .zshrc loads are installed
 # (same lookup as .zshrc: the XDG location, else an existing ~/.oh-my-zsh)
 if [ ! -d "$XDG_DATA_HOME/oh-my-zsh" ] && [ -d "$HOME/.oh-my-zsh" ]; then
