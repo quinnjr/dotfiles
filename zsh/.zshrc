@@ -12,6 +12,10 @@ COMPLETION_WAITING_DOTS="true"
 
 # Own completion functions; must be on fpath before compinit.
 fpath+=("$XDG_DATA_HOME/zsh/functions" "$ZSH_CACHE_DIR/completions")
+# Generated completions from tools that install their own (e.g. `bun completions`
+# writes _bun here when the directory exists)
+[[ -d "$XDG_DATA_HOME/zsh-completions" ]] || mkdir -p "$XDG_DATA_HOME/zsh-completions"
+fpath+=("$XDG_DATA_HOME/zsh-completions")
 [[ -d "$BUNENV_ROOT/completions" ]] && fpath+=("$BUNENV_ROOT/completions")
 
 if [[ -f "$ZPLUG_HOME/init.zsh" ]]; then
@@ -151,9 +155,9 @@ if (( $+commands[pyenv] )); then
   [[ -d "$PYENV_ROOT/plugins/pyenv-virtualenv" ]] && eval "$(pyenv virtualenv-init - zsh)"
 fi
 (( $+commands[bunenv] )) && eval "$(bunenv init -)"
-# bun's installer drops its completion into ~/.oh-my-zsh/completions when that exists
-[[ -s "$HOME/.oh-my-zsh/completions/_bun" ]] && . "$HOME/.oh-my-zsh/completions/_bun"
-[[ -s "$BUN_INSTALL/_bun" ]] && . "$BUN_INSTALL/_bun"
+# bun completions: _bun is autoloaded from $XDG_DATA_HOME/zsh-completions (on
+# fpath above). This exact comment keeps `bun completions` from appending a
+# source line to this file (it checks for the "# bun completions" marker).
 [[ -s "$RVM_PATH/scripts/rvm" ]] && . "$RVM_PATH/scripts/rvm"
 
 # ── Tool integrations ────────────────────────────────────────────────────────
