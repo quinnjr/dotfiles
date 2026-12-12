@@ -18,6 +18,10 @@ DOTFILE_DIR="$(cd "$(dirname "$0")" && pwd)"
 # (which would put that runtime state in the repo).
 mkdir -p "$XDG_CONFIG_HOME/herdr"
 
+# systemd writes enablement symlinks (default.target.wants/) into its user unit
+# dir: keep it a real directory so they never land in the repo.
+mkdir -p "$XDG_CONFIG_HOME/systemd/user"
+
 # Core components — always stowed
 for component in git gtk kde tmux code claude opencode nvim gh bottom conky fish misc rustup zsh herdr hypr waybar rofi dunst kitty; do
   if [ -d "$DOTFILE_DIR/$component" ]; then
@@ -56,7 +60,9 @@ if [ ! -d "$XDG_DATA_HOME/tmux/plugins/tpm" ]; then
   git clone https://github.com/tmux-plugins/tpm "$XDG_DATA_HOME/tmux/plugins/tpm"
 fi
 
-# Optional components (pass as arguments, e.g. ./init.sh archlinux i3)
+# Optional components (pass as arguments, e.g. ./init.sh archlinux i3 gmail-mcp)
+# gmail-mcp: after stowing, `pnpm add -g @quinnjr/gmail-mcp` and
+# `systemctl --user enable --now gmail-mcp`
 for component in "$@"; do
   if [ -d "$DOTFILE_DIR/$component" ]; then
     echo "Stowing $component..."
