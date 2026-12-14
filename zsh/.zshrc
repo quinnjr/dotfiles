@@ -238,35 +238,55 @@ fi
 
 # ── Claude Code ──────────────────────────────────────────────────────────────
 # claude-profile: manage Claude Code configuration profiles
-if [[ -s "$XDG_DATA_HOME/claude-profile/claude-profile.sh" ]]; then
-  . "$XDG_DATA_HOME/claude-profile/claude-profile.sh"
-  # Default to the "work" profile where it exists (sets CLAUDE_CONFIG_DIR)
-  [[ -d "$(_cp_data_dir)/work" ]] && claude-profile use work >/dev/null
-  # Keep the profile-aware claude() so the wrapper below can delegate to it
-  functions -c claude _cp_claude
+if [[ -s "${XDG_DATA_HOME:-$HOME/.local/share}/claude-profile/claude-profile.sh" ]]; then
+  # Source the library and wrap its claude()/claude-profile(). Claude Code's
+  # shell snapshots drop every function whose name starts with a single "_",
+  # so its `!` and Bash-tool shells get these wrappers without the _cp_*
+  # helpers; each wrapper calls claude-profile-load again when they're missing.
+  claude-profile-load() {
+    . "${XDG_DATA_HOME:-$HOME/.local/share}/claude-profile/claude-profile.sh" || return
+    # Keep the library's functions so the wrappers below can delegate to them
+    functions -c claude _cp_claude
+    functions -c claude-profile _cp_claude_profile
 
-  # --yolo → --dangerously-skip-permissions;
-  # --profile <name> → run this one invocation under another claude-profile
-  claude() {
-    local args=() profile=""
-    while (( $# )); do
-      case "$1" in
-        --yolo) args+=(--dangerously-skip-permissions) ;;
-        --profile) profile="$2"; shift ;;
-        --profile=*) profile="${1#--profile=}" ;;
-        *) args+=("$1") ;;
-      esac
-      shift
-    done
-    if [[ -n "$profile" ]]; then
-      local dir="$(_cp_data_dir)/$profile"
-      if [[ ! -d "$dir" ]]; then
-        print -u2 "claude: profile '$profile' does not exist"
-        return 1
+    claude-profile() {
+      if (( ! $+functions[_cp_claude_profile] )); then
+        claude-profile-load || return
       fi
-      CLAUDE_CONFIG_DIR="$dir" _cp_claude "${args[@]}"
-    else
-      _cp_claude "${args[@]}"
-    fi
+      _cp_claude_profile "$@"
+    }
+
+    # --yolo → --dangerously-skip-permissions;
+    # --profile <name> → run this one invocation under another claude-profile
+    claude() {
+      if (( ! $+functions[_cp_claude] )); then
+        claude-profile-load || return
+      fi
+      local args=() profile=""
+      while (( $# )); do
+        case "$1" in
+          --yolo) args+=(--dangerously-skip-permissions) ;;
+          --profile) profile="$2"; shift ;;
+          --profile=*) profile="${1#--profile=}" ;;
+          *) args+=("$1") ;;
+        esac
+        shift
+      done
+      if [[ -n "$profile" ]]; then
+        local dir="$(_cp_data_dir)/$profile"
+        if [[ ! -d "$dir" ]]; then
+          print -u2 "claude: profile '$profile' does not exist"
+          return 1
+        fi
+        CLAUDE_CONFIG_DIR="$dir" _cp_claude "${args[@]}"
+      else
+        _cp_claude "${args[@]}"
+      fi
+    }
   }
+  claude-profile-load
+  # Default to the "work" profile where it exists (sets CLAUDE_CONFIG_DIR)
+  if [[ -d "$(_cp_data_dir)/work" ]]; then
+    claude-profile use work >/dev/null
+  fi
 fi
