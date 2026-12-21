@@ -270,3 +270,13 @@ if [[ -s "$XDG_DATA_HOME/claude-profile/claude-profile.sh" ]]; then
     fi
   }
 fi
+
+# `kiro-cli --yolo [args]` -> `kiro-cli chat --trust-all-tools [args]`
+kiro-cli() {
+  if [[ "$1" == "--yolo" ]]; then
+    shift
+    command kiro-cli chat --trust-all-tools "$@"
+  else
+    command kiro-cli "$@"
+  fi
+}
