@@ -1,0 +1,15 @@
+# Global cargo settings: minimal debug info to save disk, full parallelism.
+# A repo's own Cargo.toml [profile.*] settings override these.
+
+[profile.dev]
+debug = "line-tables-only"   # enough for backtraces, a fraction of full debuginfo
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+debug = false                # no debuginfo for dependencies
+
+[profile.test]
+debug = "line-tables-only"
+
+[profile.test.package."*"]
+debug = false

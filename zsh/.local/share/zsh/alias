@@ -1,3 +1,8 @@
+# Sourced by .zshrc. Aliases that replace a standard command apply only where
+# the replacement is installed, so the same file works on every host.
+
+_have() { (( $+commands[$1] )); }
+
 if [[ "$DESKTOP_SESSION" == "i3" ]]; then
   alias nemo="pcmanfm --no-desktop"
 fi
@@ -7,14 +12,7 @@ alias mvn='mvn -gs "$XDG_CONFIG_HOME"/maven/settings.xml'
 
 alias nvidia-settings='nvidia-settings --config="$XDG_CONFIG_HOME"/nvidia/settings'
 
-alias svim='/usr/bin/sudo -E /usr/bin/nvim -u "$VIMRC"'
-
 alias zshrc='${=EDITOR} ~/.zshrc' # Quick access to the ~/.zshrc file
-
-# Command line head / tail shortcuts
-alias rm='rm -i'
-alias cp='cp -i'
-alias mv='mv -i'
 
 # zsh is able to auto-do some kungfoo
 # depends on the SUFFIX :)
@@ -35,14 +33,21 @@ if is-at-least 4.2.0; then
 
   _media_fts=(ape avi flv m4a mkv mov mp3 mpeg mpg ogg ogm rm wav webm)
   for ft in $_media_fts; do alias -s $ft=mplayer; done
+  unset ft _browser_fts _editor_fts _image_fts _media_fts
 fi
 
-# Alias exa over GNU ls
-alias ls='exa -lhg'
-alias l='exa -lFhg'
-alias la='exa -laFhg'
-alias ll='exa -lg'
-alias ldot='exa -lgd .*'
+# eza (or its predecessor exa) over GNU ls
+for _ls in eza exa; do
+  if _have $_ls; then
+    alias ls="$_ls -lhg"
+    alias l="$_ls -lFhg"
+    alias la="$_ls -laFhg"
+    alias ll="$_ls -lg"
+    alias ldot="$_ls -lgd .*"
+    break
+  fi
+done
+unset _ls
 
 alias mkdir='mkdir -p'
 
@@ -54,21 +59,35 @@ alias fsi='fsharpi'
 alias feh='feh --scale-down --auto-zoom'
 
 # Break the bad habit, become an Internet Wizard
-alias nano="nvim"
-alias vim="nvim"
-alias editor="nvim"
+if _have nvim; then
+  alias nano="nvim"
+  alias vim="nvim"
+  alias editor="nvim"
+  alias svim='/usr/bin/sudo -E nvim -u "$VIMRC"'
+fi
 
-# Fix tmux
-alias tmux="tmux -f $XDG_CONFIG_HOME/tmux/tmux.conf"
-alias clean_history='echo "" > ~/$XDG_CACHE_HOME/zsh_histfile && exec $SHELL -l'
+# tmux reads $XDG_CONFIG_HOME/tmux/tmux.conf by itself since 3.1; this keeps older ones working
+[[ -f "$XDG_CONFIG_HOME/tmux/tmux.conf" ]] && alias tmux="tmux -f $XDG_CONFIG_HOME/tmux/tmux.conf"
+alias clean_history='print -n >| "$HISTFILE" && exec $SHELL -l'
 
-alias du="dust"
-alias top="btm"
-alias htop="btm"
-alias grep="rg"
+# Modern replacements (Ubuntu ships bat and fd as batcat and fdfind)
+_have dust && alias du="dust"
+_have btm && alias top="btm" && alias htop="btm"
+_have rg && alias grep="rg"
+_have procs && alias ps="procs"
+if _have bat; then
+  alias cat="bat"
+elif _have batcat; then
+  alias cat="batcat"
+fi
+if _have fd; then
+  alias find="fd"
+elif _have fdfind; then
+  alias find="fdfind"
+fi
+_have google-chrome-stable && alias chromium="google-chrome-stable"
 
-# Modern replacements (migrated from the orphaned .zsh_alias, which nothing sourced)
-alias cat="bat"
-alias find="fd"
-alias ps="procs"
-alias chromium="google-chrome-stable"
+# No interactive (-i) prompts on core commands
+unalias rm mv cp 2>/dev/null
+
+unfunction _have
